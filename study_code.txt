@@ -1,0 +1,1895 @@
+========================================
+ФАЙЛ: architecture_builder.gd
+========================================
+extends Node3D
+
+var citadel_script := preload("res://citadel_builder.gd")
+var mat_stone: StandardMaterial3D
+var mat_dark: StandardMaterial3D
+var mat_obsidian: StandardMaterial3D
+var mat_gold: StandardMaterial3D
+var mat_fire: StandardMaterial3D
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	_init_materials()
+	_build_firelink_rotunda()
+	_build_north_bastion()
+	_build_west_cathedral()
+	var cb := Node3D.new()
+	cb.set_script(citadel_script)
+	add_child(cb)
+	cb.build_east_and_roads(self, mat_dark, mat_obsidian, mat_gold, mat_fire)
+
+
+func _init_materials() -> void:
+	mat_stone = _make_mat(Color(0.24, 0.22, 0.23), 0.1, 0.88)
+	mat_dark = _make_mat(Color(0.15, 0.14, 0.16), 0.18, 0.85)
+	mat_obsidian = _make_mat(Color(0.09, 0.08, 0.11), 0.65, 0.35)
+	mat_gold = _make_mat(Color(0.55, 0.44, 0.22), 0.85, 0.3)
+	mat_fire = _make_mat(Color(1.0, 0.35, 0.06), 0.0, 0.5, Color(1.0, 0.4, 0.08), 4.5)
+
+
+func _make_mat(col: Color, metal: float, rough: float, emit: Color = Color.BLACK, emit_pwr: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col; m.metallic = metal; m.roughness = rough
+	if emit_pwr > 0.0:
+		m.emission_enabled = true; m.emission = emit; m.emission_energy_multiplier = emit_pwr
+	return m
+
+
+func _wall(pos: Vector3, sz: Vector3, mat: Material, rot_y: float = 0.0) -> void:
+	var sb := StaticBody3D.new()
+	sb.position = pos; sb.rotation_degrees.y = rot_y
+	add_child(sb)
+	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = sz; cs.shape = bs
+	sb.add_child(cs)
+	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = sz; bm.material = mat; mi.mesh = bm
+	sb.add_child(mi)
+
+
+func _pillar(pos: Vector3, rad: float, h: float, mat: Material) -> void:
+	var sb := StaticBody3D.new()
+	sb.position = pos + Vector3(0, h * 0.5, 0)
+	add_child(sb)
+	var cs := CollisionShape3D.new(); var cyl_s := CylinderShape3D.new(); cyl_s.radius = rad; cyl_s.height = h; cs.shape = cyl_s
+	sb.add_child(cs)
+	var mi := MeshInstance3D.new(); var cm := CylinderMesh.new()
+	cm.top_radius = rad * 0.92; cm.bottom_radius = rad; cm.height = h; cm.material = mat; mi.mesh = cm
+	sb.add_child(mi)
+	_wall(pos + Vector3(0, 0.3, 0), Vector3(rad * 2.5, 0.6, rad * 2.5), mat_dark)
+	_wall(pos + Vector3(0, h - 0.3, 0), Vector3(rad * 2.5, 0.6, rad * 2.5), mat_dark)
+
+
+func _tower(pos: Vector3, w: float, h: float, mat: Material) -> void:
+	_wall(pos + Vector3(0, h * 0.5, 0), Vector3(w, h, w), mat)
+	_wall(pos + Vector3(0, h + 0.3, 0), Vector3(w + 0.8, 0.6, w + 0.8), mat_dark)
+	var off := w * 0.42
+	for dx in [-off, off]:
+		for dz in [-off, off]:
+			_wall(pos + Vector3(dx, h + 1.0, dz), Vector3(0.7, 0.9, 0.7), mat)
+
+
+func _build_firelink_rotunda() -> void:
+	_wall(Vector3(0, 0.1, 0), Vector3(24, 0.2, 24), mat_dark)
+	for i in range(12):
+		var ang := i * TAU / 12.0
+		if abs(cos(ang)) > 0.95 or abs(sin(ang)) > 0.95: continue
+		_pillar(Vector3(cos(ang) * 11.5, 0.2, sin(ang) * 11.5), 0.65, 7.5, mat_stone)
+	for i in range(16):
+		var ang := i * TAU / 16.0
+		_wall(Vector3(cos(ang) * 11.5, 8.0, sin(ang) * 11.5), Vector3(4.8, 0.8, 1.4), mat_dark, -rad_to_deg(ang))
+
+
+func _build_north_bastion() -> void:
+	var cz := -74.0
+	_wall(Vector3(0, 0.15, cz), Vector3(36, 0.3, 34), mat_dark)
+	_wall(Vector3(0, 4.5, cz - 17), Vector3(38, 9.0, 2.2), mat_stone)
+	_wall(Vector3(-18, 4.5, cz), Vector3(2.2, 9.0, 34), mat_stone)
+	_wall(Vector3(18, 4.5, cz), Vector3(2.2, 9.0, 34), mat_stone)
+	for x in range(-16, 17, 4):
+		_wall(Vector3(x, 9.6, cz - 17), Vector3(1.6, 1.2, 2.4), mat_dark)
+	_tower(Vector3(-18.5, 0, cz - 17.5), 4.2, 13.0, mat_stone)
+	_tower(Vector3(18.5, 0, cz - 17.5), 4.2, 13.0, mat_stone)
+	_tower(Vector3(-18.5, 0, cz + 16.5), 3.8, 11.0, mat_stone)
+	_tower(Vector3(18.5, 0, cz + 16.5), 3.8, 11.0, mat_stone)
+
+
+func _build_west_cathedral() -> void:
+	var cx := -74.0
+	_wall(Vector3(cx, 0.15, 0), Vector3(34, 0.3, 36), mat_dark)
+	_wall(Vector3(cx - 17, 6.0, 0), Vector3(2.4, 12.0, 34), mat_stone)
+	_wall(Vector3(cx - 17, 13.5, 0), Vector3(2.6, 3.0, 14), mat_dark)
+	for z in [-14, -7, 7, 14]:
+		_pillar(Vector3(cx - 11, 0.3, z), 0.75, 10.5, mat_stone)
+		_pillar(Vector3(cx - 3, 0.3, z), 0.75, 10.5, mat_stone)
+		_wall(Vector3(cx - 7, 11.0, z), Vector3(9.5, 0.7, 1.2), mat_dark)
+	_wall(Vector3(cx - 4, 3.8, -17), Vector3(24, 7.6, 1.8), mat_stone)
+	_wall(Vector3(cx + 8, 2.2, -17), Vector3(8, 4.4, 1.8), mat_dark)
+	_wall(Vector3(cx - 2, 4.2, 17), Vector3(26, 8.4, 1.8), mat_stone)
+	_wall(Vector3(cx - 13, 0.7, 0), Vector3(3.5, 1.4, 7.0), mat_obsidian)
+
+
+========================================
+ФАЙЛ: atmosphere_vfx.gd
+========================================
+extends Node3D
+
+var bonfire_light: OmniLight3D
+var t: float = 0.0
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	_setup_cinematic_env()
+	_spawn_ash_particles()
+	bonfire_light = get_node_or_null("../BonfireLight") as OmniLight3D
+
+
+func _setup_cinematic_env() -> void:
+	var we := get_node_or_null("../WorldEnvironment") as WorldEnvironment
+	if not we or not we.environment:
+		return
+	var env := we.environment
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	env.ssao_enabled = true
+	env.ssao_radius = 1.8
+	env.ssao_intensity = 2.2
+	env.ssil_enabled = true
+	env.glow_enabled = true
+	env.glow_intensity = 0.95
+	env.glow_bloom = 0.25
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.08
+
+
+func _spawn_ash_particles() -> void:
+	var p := GPUParticles3D.new()
+	p.amount = 220
+	p.lifetime = 6.5
+	p.preprocess = 3.0
+	p.visibility_aabb = AABB(Vector3(-25, 0, -25), Vector3(50, 18, 50))
+
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(22.0, 8.0, 22.0)
+	pm.direction = Vector3(0.3, -0.25, 0.2)
+	pm.spread = 35.0
+	pm.initial_velocity_min = 0.4
+	pm.initial_velocity_max = 1.3
+	pm.gravity = Vector3(0.15, -0.18, -0.1)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 1.8
+	pm.turbulence_noise_scale = 2.5
+	p.process_material = pm
+
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.035
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.48, 0.12)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.42, 0.08)
+	mat.emission_energy_multiplier = 3.8
+	mesh.material = mat
+	p.draw_pass_1 = mesh
+
+	p.position = Vector3(0.0, 6.0, 0.0)
+	add_child(p)
+
+
+func _process(delta: float) -> void:
+	t += delta
+	if bonfire_light:
+		var flicker := sin(t * 11.0) * 0.4 + cos(t * 19.3) * 0.25
+		bonfire_light.light_energy = 4.2 + flicker
+		bonfire_light.omni_range = 10.5 + flicker * 0.4
+
+
+========================================
+ФАЙЛ: bonfire_point.gd
+========================================
+extends Area3D
+
+@export var bonfire_title: String = "Костер Храма Огня"
+var player_near: bool = false
+
+
+func _ready() -> void:
+	add_to_group("bonfire")
+	_build_visual()
+	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+
+
+func _build_visual() -> void:
+	var col := CollisionShape3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 3.2
+	col.shape = sph
+	add_child(col)
+
+	var ash := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.7; cm.bottom_radius = 1.1; cm.height = 0.25
+	var amat := StandardMaterial3D.new(); amat.albedo_color = Color(0.14, 0.12, 0.12)
+	cm.material = amat; ash.mesh = cm; ash.position.y = 0.12
+	add_child(ash)
+
+	var ember := MeshInstance3D.new()
+	var sm := SphereMesh.new(); sm.radius = 0.35
+	var emat := StandardMaterial3D.new()
+	emat.albedo_color = Color(1.0, 0.35, 0.05)
+	emat.emission_enabled = true; emat.emission = Color(1.0, 0.4, 0.08); emat.emission_energy_multiplier = 4.0
+	sm.material = emat; ember.mesh = sm; ember.position.y = 0.22
+	add_child(ember)
+
+	var sword := MeshInstance3D.new()
+	var bm := BoxMesh.new(); bm.size = Vector3(0.07, 1.35, 0.14)
+	var smat := StandardMaterial3D.new(); smat.albedo_color = Color(0.65, 0.62, 0.6); smat.metallic = 0.9
+	bm.material = smat; sword.mesh = bm; sword.position.y = 0.75; sword.rotation_degrees = Vector3(14, 25, -8)
+	add_child(sword)
+
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.48, 0.14)
+	light.light_energy = 3.5; light.omni_range = 9.0; light.position.y = 1.1
+	add_child(light)
+
+
+func _on_body_entered(body: Node3D) -> void:
+	if body.is_in_group("player"):
+		player_near = true
+		var hud := get_tree().get_first_node_in_group("rpg_hud")
+		if hud and hud.has_method("set_prompt"):
+			hud.set_prompt("[E] Отдохнуть у костра (%s)" % bonfire_title)
+
+
+func _on_body_exited(body: Node3D) -> void:
+	if body.is_in_group("player"):
+		player_near = false
+		var hud := get_tree().get_first_node_in_group("rpg_hud")
+		if hud and hud.has_method("set_prompt"):
+			hud.set_prompt("")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if player_near and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		_rest_at_bonfire()
+
+
+func _rest_at_bonfire() -> void:
+	var gs := get_tree().get_first_node_in_group("game_state")
+	if gs and gs.has_method("set_bonfire"):
+		gs.set_bonfire(global_position, bonfire_title)
+
+	var player := get_tree().get_first_node_in_group("player")
+	if player:
+		if gs:
+			player.max_hp = gs.get_max_hp()
+			player.max_stamina = gs.get_max_stamina()
+		player.hp = player.max_hp
+		player.stamina = player.max_stamina
+		player.estus_charges = 3
+		if player.has_method("_emit_stats"):
+			player._emit_stats()
+
+	var hud := get_tree().get_first_node_in_group("rpg_hud")
+	if hud and hud.has_method("open_level_up"):
+		hud.open_level_up(bonfire_title)
+
+
+========================================
+ФАЙЛ: boss.gd
+========================================
+extends CharacterBody3D
+
+signal hp_changed(hp: float, max_hp: float, phase: int)
+signal boss_died
+
+@export var max_hp: float = 320.0
+@export var move_speed: float = 3.8
+
+var hp: float = max_hp
+var phase: int = 1
+var is_busy: bool = false
+var target: Node3D = null
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+@onready var visual: Node3D = $Visual
+@onready var weapon_pivot: Node3D = $Visual/WeaponPivot
+@onready var hitbox: Area3D = $Visual/WeaponPivot/Hitbox
+@onready var body_mesh: MeshInstance3D = $Visual/BodyMesh
+
+
+func _ready() -> void:
+	add_to_group("boss")
+	hitbox.monitoring = false
+	hitbox.body_entered.connect(_on_hitbox_body_entered)
+	await get_tree().process_frame
+	target = get_tree().get_first_node_in_group("player")
+	hp_changed.emit(hp, max_hp, phase)
+
+
+func _physics_process(delta: float) -> void:
+	if hp <= 0.0 or not target:
+		return
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+
+	var to_player := target.global_position - global_position
+	var flat_dir := Vector3(to_player.x, 0.0, to_player.z)
+	var dist := flat_dir.length()
+
+	if not is_busy:
+		if dist > 0.1:
+			var dir := flat_dir.normalized()
+			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-dir.x, -dir.z), 7.0 * delta)
+			var spd := move_speed * (1.28 if phase == 2 else 1.0)
+			velocity.x = dir.x * spd
+			velocity.z = dir.z * spd
+		if dist <= 3.2:
+			_choose_melee_attack()
+		elif dist > 7.5 and randf() < 0.025:
+			_dash_attack(flat_dir.normalized())
+
+	move_and_slide()
+
+
+func _choose_melee_attack() -> void:
+	if randf() < 0.45:
+		_spin_attack()
+	else:
+		_slam_attack()
+
+
+func _slam_attack() -> void:
+	is_busy = true
+	velocity.x = 0.0
+	velocity.z = 0.0
+	var windup := 0.45 if phase == 2 else 0.65
+	var tw := create_tween()
+	tw.tween_property(weapon_pivot, "rotation:x", 1.2, windup)
+	await tw.finished
+	if hp <= 0.0: return
+	hitbox.monitoring = true
+	var swing := create_tween()
+	swing.tween_property(weapon_pivot, "rotation:x", -1.4, 0.18)
+	await swing.finished
+	hitbox.monitoring = false
+	await get_tree().create_timer(0.45 if phase == 2 else 0.65).timeout
+	weapon_pivot.rotation = Vector3.ZERO
+	is_busy = false
+
+
+func _spin_attack() -> void:
+	is_busy = true
+	velocity.x = 0.0
+	velocity.z = 0.0
+	var tw := create_tween()
+	tw.tween_property(weapon_pivot, "rotation:y", -1.5, 0.55)
+	await tw.finished
+	if hp <= 0.0: return
+	hitbox.monitoring = true
+	var spin := create_tween()
+	spin.tween_property(visual, "rotation:y", visual.rotation.y + TAU, 0.35)
+	await spin.finished
+	hitbox.monitoring = false
+	weapon_pivot.rotation = Vector3.ZERO
+	await get_tree().create_timer(0.55).timeout
+	is_busy = false
+
+
+func _dash_attack(dir: Vector3) -> void:
+	is_busy = true
+	velocity = Vector3.ZERO
+	var tw := create_tween()
+	tw.tween_property(visual, "position:y", 0.35, 0.35)
+	await tw.finished
+	if hp <= 0.0: return
+	visual.position.y = 0.0
+	hitbox.monitoring = true
+	velocity.x = dir.x * 16.0
+	velocity.z = dir.z * 16.0
+	await get_tree().create_timer(0.32).timeout
+	velocity.x = 0.0
+	velocity.z = 0.0
+	hitbox.monitoring = false
+	await get_tree().create_timer(0.5).timeout
+	is_busy = false
+
+
+func take_damage(amount: float) -> void:
+	if hp <= 0.0:
+		return
+	hp = max(0.0, hp - amount)
+	if phase == 1 and hp <= max_hp * 0.5:
+		phase = 2
+		if body_mesh and body_mesh.material_override is StandardMaterial3D:
+			body_mesh.material_override.emission_enabled = true
+			body_mesh.material_override.emission = Color(1.0, 0.25, 0.0)
+	hp_changed.emit(hp, max_hp, phase)
+	if hp <= 0.0:
+		hitbox.monitoring = false
+		boss_died.emit()
+		queue_free()
+
+
+func _on_hitbox_body_entered(body: Node3D) -> void:
+	if body.is_in_group("player") and body.has_method("take_damage"):
+		var dmg := 34.0 if phase == 2 else 24.0
+		body.take_damage(dmg, global_position)
+
+
+========================================
+ФАЙЛ: camera_rig.gd
+========================================
+extends Node3D
+
+@export var mouse_sensitivity: float = 0.0025
+@export var follow_speed: float = 12.0
+@export var min_pitch: float = -1.1
+@export var max_pitch: float = 0.45
+
+var yaw: float = 0.0
+var pitch: float = -0.35
+var locked_target: Node3D = null
+var shake_strength: float = 0.0
+var player: Node3D = null
+
+@onready var spring_arm: SpringArm3D = $SpringArm3D
+@onready var camera: Camera3D = $SpringArm3D/Camera3D
+
+
+func _ready() -> void:
+	add_to_group("camera_rig")
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	await get_tree().process_frame
+	player = get_tree().get_first_node_in_group("player")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not locked_target:
+		yaw -= event.relative.x * mouse_sensitivity
+		pitch = clamp(pitch - event.relative.y * mouse_sensitivity, min_pitch, max_pitch)
+	elif Input.is_action_just_pressed("lock_on"):
+		_toggle_lock_on()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		var mode := Input.MOUSE_MODE_VISIBLE if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+		Input.set_mouse_mode(mode)
+
+
+func _toggle_lock_on() -> void:
+	if locked_target and is_instance_valid(locked_target):
+		locked_target = null
+		return
+	var boss := get_tree().get_first_node_in_group("boss")
+	if boss and is_instance_valid(boss):
+		locked_target = boss
+
+
+func _process(delta: float) -> void:
+	if player and is_instance_valid(player):
+		var target_pos := player.global_position + Vector3(0.0, 1.5, 0.0)
+		global_position = global_position.lerp(target_pos, follow_speed * delta)
+
+	if locked_target:
+		if not is_instance_valid(locked_target):
+			locked_target = null
+		else:
+			var to_boss := (locked_target.global_position + Vector3(0.0, 1.2, 0.0)) - global_position
+			var target_yaw := atan2(-to_boss.x, -to_boss.z)
+			yaw = lerp_angle(yaw, target_yaw, 10.0 * delta)
+			pitch = lerp(pitch, -0.25, 8.0 * delta)
+
+	rotation = Vector3(pitch, yaw, 0.0)
+
+	if shake_strength > 0.001:
+		camera.h_offset = randf_range(-shake_strength, shake_strength)
+		camera.v_offset = randf_range(-shake_strength, shake_strength)
+		shake_strength = move_toward(shake_strength, 0.0, 2.5 * delta)
+	else:
+		camera.h_offset = 0.0
+		camera.v_offset = 0.0
+
+
+func add_shake(amount: float = 0.25) -> void:
+	shake_strength = max(shake_strength, amount)
+
+
+========================================
+ФАЙЛ: char_animator.gd
+========================================
+extends Node3D
+
+var t: float = 0.0
+
+
+func _process(delta: float) -> void:
+	t += delta
+	_animate_char("../Player", false, delta)
+	_animate_char("../Boss", true, delta)
+
+
+func _animate_char(path: String, is_boss: bool, delta: float) -> void:
+	var body := get_node_or_null(path) as CharacterBody3D
+	if not body:
+		return
+	var vis := body.get_node_or_null("Visual") as Node3D
+	if not vis:
+		return
+	var rig := vis.get_node_or_null("HumanRig") as Node3D
+	if not rig:
+		return
+
+	var leg_l := rig.get_node_or_null("LegL") as Node3D
+	var leg_r := rig.get_node_or_null("LegR") as Node3D
+	var arm_l := rig.get_node_or_null("ArmL") as Node3D
+	var arm_r := rig.get_node_or_null("ArmR") as Node3D
+	var cape := rig.get_node_or_null("CapePivot") as Node3D
+	var head := rig.get_node_or_null("HeadPivot") as Node3D
+
+	var horiz_speed := Vector2(body.velocity.x, body.velocity.z).length()
+	var is_dodging: bool = bool(body.get("is_dodging")) if not is_boss else false
+	var is_attacking: bool = bool(body.get("is_attacking")) if not is_boss else bool(body.get("is_busy"))
+	var is_blocking: bool = bool(body.get("is_blocking")) if not is_boss else false
+
+	# Кувырок вперед при перекате: группируем конечности и крутим риг
+	if is_dodging:
+		rig.position.y = lerp(rig.position.y, -0.35, 18.0 * delta)
+		if leg_l: leg_l.rotation.x = lerp(leg_l.rotation.x, 1.3, 18.0 * delta)
+		if leg_r: leg_r.rotation.x = lerp(leg_r.rotation.x, 1.3, 18.0 * delta)
+		if arm_l: arm_l.rotation.x = lerp(arm_l.rotation.x, 1.4, 18.0 * delta)
+		if arm_r: arm_r.rotation.x = lerp(arm_r.rotation.x, 1.4, 18.0 * delta)
+		if cape: cape.rotation.x = lerp(cape.rotation.x, 1.1, 15.0 * delta)
+		return
+
+	rig.position.y = lerp(rig.position.y, abs(sin(t * 9.0)) * 0.05 if horiz_speed > 0.4 else 0.0, 12.0 * delta)
+
+	# Походка и бег: ноги и руки в противофазе
+	var freq := 7.0 if is_boss else 10.5
+	var amp: float = clampf(horiz_speed / 6.0, 0.0, 1.0) * 0.78
+	var swing := sin(t * freq) * amp
+
+	if leg_l: leg_l.rotation.x = lerp(leg_l.rotation.x, swing, 14.0 * delta)
+	if leg_r: leg_r.rotation.x = lerp(leg_r.rotation.x, -swing, 14.0 * delta)
+
+	# Левая рука (блок щитом или мах при ходьбе)
+	if arm_l:
+		var target_l: float = 1.15 if is_blocking else -swing * 0.7
+		arm_l.rotation.x = lerp(arm_l.rotation.x, target_l, 14.0 * delta)
+
+	# Правая рука с мечом (замах при ударе или мах при ходьбе)
+	if arm_r:
+		var target_r: float = 1.45 if is_attacking else swing * 0.7
+		arm_r.rotation.x = lerp(arm_r.rotation.x, target_r, 16.0 * delta)
+
+	# Развевающийся плащ и легкое дыхание головы
+	if cape:
+		var cape_ang: float = 0.25 + amp * 0.65 + sin(t * 5.0) * 0.08
+		cape.rotation.x = lerp(cape.rotation.x, cape_ang, 10.0 * delta)
+	if head:
+		head.rotation.x = sin(t * 2.5) * 0.04
+
+
+========================================
+ФАЙЛ: citadel_builder.gd
+========================================
+extends Node3D
+
+
+func build_east_and_roads(parent: Node3D, mat_dark: Material, mat_obsidian: Material, mat_gold: Material, mat_fire: Material) -> void:
+	var cx := 74.0
+	_wall(parent, Vector3(cx, 0.2, 0), Vector3(36, 0.4, 38), mat_obsidian)
+	_wall(parent, Vector3(cx + 12, 0.6, 0), Vector3(10, 0.8, 18), mat_dark)
+	_wall(parent, Vector3(cx + 15, 2.8, 0), Vector3(2.2, 4.5, 4.2), mat_obsidian)
+	_wall(parent, Vector3(cx + 14.2, 1.4, 0), Vector3(2.0, 1.2, 2.4), mat_gold)
+	_wall(parent, Vector3(cx + 18, 7.5, 0), Vector3(2.5, 15.0, 38), mat_obsidian)
+	_wall(parent, Vector3(cx, 6.0, -19), Vector3(36, 12.0, 2.2), mat_obsidian)
+	_wall(parent, Vector3(cx, 6.0, 19), Vector3(36, 12.0, 2.2), mat_obsidian)
+
+	for pos in [Vector3(cx + 18, 0, -19), Vector3(cx + 18, 0, 19), Vector3(cx - 16, 0, -19), Vector3(cx - 16, 0, 19)]:
+		var h := 17.0 if pos.x > cx else 13.0
+		_wall(parent, pos + Vector3(0, h * 0.5, 0), Vector3(4.5, h, 4.5), mat_obsidian)
+		_wall(parent, pos + Vector3(0, h + 0.3, 0), Vector3(5.2, 0.6, 5.2), mat_dark)
+
+	for d in [18.0, 32.0, 46.0]:
+		for bpos in [Vector3(-4.2, 0, -d), Vector3(4.2, 0, -d), Vector3(-d, 0, -4.2), Vector3(-d, 0, 4.2), Vector3(d, 0, -4.2), Vector3(d, 0, 4.2)]:
+			_brazier(parent, bpos, mat_dark, mat_gold, mat_fire)
+
+
+func _wall(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material) -> void:
+	var sb := StaticBody3D.new()
+	sb.position = pos
+	parent.add_child(sb)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = sz
+	cs.shape = bs
+	sb.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz
+	bm.material = mat
+	mi.mesh = bm
+	sb.add_child(mi)
+
+
+func _brazier(parent: Node3D, pos: Vector3, mat_dark: Material, mat_gold: Material, mat_fire: Material) -> void:
+	_wall(parent, pos + Vector3(0, 0.45, 0), Vector3(0.9, 0.9, 0.9), mat_dark)
+	_wall(parent, pos + Vector3(0, 1.0, 0), Vector3(1.15, 0.25, 1.15), mat_gold)
+	var fire := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.38
+	sm.material = mat_fire
+	fire.mesh = sm
+	fire.position = pos + Vector3(0, 1.25, 0)
+	parent.add_child(fire)
+
+
+========================================
+ФАЙЛ: enemy_mob.gd
+========================================
+extends CharacterBody3D
+
+@export var mob_name: String = "Полый мечник"
+@export var max_hp: float = 75.0
+@export var move_speed: float = 3.4
+@export var damage: float = 16.0
+@export var souls_reward: int = 85
+@export var is_elite: bool = false
+
+var hp: float
+var spawn_pos: Vector3
+var is_attacking: bool = false
+var player: Node3D
+var visual: Node3D
+var sword_pivot: Node3D
+var hitbox: Area3D
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+
+func _ready() -> void:
+	add_to_group("boss")
+	add_to_group("mob")
+	hp = max_hp
+	spawn_pos = global_position
+	_build_body()
+	await get_tree().process_frame
+	player = get_tree().get_first_node_in_group("player")
+
+
+func _build_body() -> void:
+	var col := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.45; cap.height = 1.8
+	col.shape = cap
+	add_child(col)
+
+	visual = Node3D.new()
+	add_child(visual)
+	var s := 1.18 if is_elite else 0.96
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.14, 0.12, 0.16) if is_elite else Color(0.32, 0.28, 0.25)
+	mat.metallic = 0.85 if is_elite else 0.25
+
+	for part in [[Vector3(0.5, 0.65, 0.3), Vector3(0, 0.15, 0)], [Vector3(0.3, 0.3, 0.3), Vector3(0, 0.68, 0)],
+			[Vector3(0.18, 0.6, 0.18), Vector3(-0.15, -0.45, 0)], [Vector3(0.18, 0.6, 0.18), Vector3(0.15, -0.45, 0)]]:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new(); bm.size = part[0] * s
+		mi.mesh = bm; mi.position = part[1] * s; mi.material_override = mat
+		visual.add_child(mi)
+
+	sword_pivot = Node3D.new()
+	sword_pivot.position = Vector3(0.42, 0.2, 0) * s
+	visual.add_child(sword_pivot)
+
+	var sm := MeshInstance3D.new()
+	var sbox := BoxMesh.new(); sbox.size = Vector3(0.08, 0.08, 1.25 * s)
+	sm.mesh = sbox; sm.position = Vector3(0, 0, -0.65 * s)
+	sword_pivot.add_child(sm)
+
+	hitbox = Area3D.new()
+	hitbox.position = Vector3(0, 0, -0.75 * s)
+	hitbox.monitoring = false
+	var hcol := CollisionShape3D.new()
+	var hbox := BoxShape3D.new(); hbox.size = Vector3(0.7, 0.7, 1.3)
+	hcol.shape = hbox
+	hitbox.add_child(hcol)
+	hitbox.body_entered.connect(_on_hit_player)
+	sword_pivot.add_child(hitbox)
+
+
+func _physics_process(delta: float) -> void:
+	if hp <= 0.0: return
+	if not is_on_floor(): velocity.y -= gravity * delta
+	if not player or not is_instance_valid(player): return
+
+	var to_p := player.global_position - global_position
+	var flat := Vector3(to_p.x, 0.0, to_p.z)
+	var dist := flat.length()
+
+	if not is_attacking:
+		if dist < 14.0 and (global_position - spawn_pos).length() < 28.0:
+			var dir := flat.normalized()
+			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-dir.x, -dir.z), 9.0 * delta)
+			if dist > 2.2:
+				velocity.x = dir.x * move_speed
+				velocity.z = dir.z * move_speed
+			else:
+				_swing_attack()
+		else:
+			var back := spawn_pos - global_position
+			back.y = 0.0
+			if back.length() > 1.2:
+				var bdir := back.normalized()
+				velocity.x = bdir.x * (move_speed * 0.6)
+				velocity.z = bdir.z * (move_speed * 0.6)
+			else:
+				velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
+				velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
+	move_and_slide()
+
+
+func _swing_attack() -> void:
+	is_attacking = true
+	velocity.x = 0.0; velocity.z = 0.0
+	var tw := create_tween()
+	tw.tween_property(sword_pivot, "rotation:x", 1.1, 0.35)
+	await tw.finished
+	if hp <= 0.0: return
+	hitbox.monitoring = true
+	var sw := create_tween()
+	sw.tween_property(sword_pivot, "rotation:x", -1.2, 0.16)
+	await sw.finished
+	hitbox.monitoring = false
+	sword_pivot.rotation = Vector3.ZERO
+	await get_tree().create_timer(0.55).timeout
+	is_attacking = false
+
+
+func take_damage(amount: float) -> void:
+	if hp <= 0.0: return
+	hp -= amount
+	if hp <= 0.0:
+		var gs := get_tree().get_first_node_in_group("game_state")
+		if gs and gs.has_method("add_souls"):
+			gs.add_souls(souls_reward)
+		queue_free()
+
+
+func _on_hit_player(body: Node3D) -> void:
+	if body.is_in_group("player") and body.has_method("take_damage"):
+		body.take_damage(damage, global_position)
+
+
+========================================
+ФАЙЛ: game_state.gd
+========================================
+extends Node
+
+signal souls_changed(amount: int)
+signal stats_upgraded
+signal bonfire_activated(pos: Vector3, title: String)
+signal zone_entered(zone_name: String)
+
+var souls: int = 150
+var vigor: int = 1
+var endurance: int = 1
+var strength: int = 1
+var weapon_bonus: float = 0.0
+var killed_bosses: Array[String] = []
+var last_bonfire_pos: Vector3 = Vector3(0.0, 1.2, 6.0)
+var last_bonfire_name: String = "Храм Огня"
+var current_zone: String = ""
+
+
+func _ready() -> void:
+	add_to_group("game_state")
+
+
+func add_souls(amount: int) -> void:
+	souls += amount
+	souls_changed.emit(souls)
+
+
+func get_upgrade_cost() -> int:
+	var lvl := vigor + endurance + strength - 2
+	return 100 + (lvl - 1) * 75
+
+
+func get_max_hp() -> float:
+	return 100.0 + (vigor - 1) * 25.0
+
+
+func get_max_stamina() -> float:
+	return 100.0 + (endurance - 1) * 20.0
+
+
+func get_bonus_damage() -> float:
+	return (strength - 1) * 6.0 + weapon_bonus
+
+
+func upgrade_stat(stat_name: String) -> bool:
+	var cost := get_upgrade_cost()
+	if souls < cost:
+		return false
+	souls -= cost
+	match stat_name:
+		"vigor":
+			vigor += 1
+		"endurance":
+			endurance += 1
+		"strength":
+			strength += 1
+		_:
+			souls += cost
+			return false
+	souls_changed.emit(souls)
+	stats_upgraded.emit()
+	return true
+
+
+func set_bonfire(pos: Vector3, title: String) -> void:
+	last_bonfire_pos = pos + Vector3(0.0, 1.2, 2.5)
+	last_bonfire_name = title
+	bonfire_activated.emit(pos, title)
+
+
+func mark_boss_killed(boss_id: String, reward_souls: int) -> void:
+	if boss_id not in killed_bosses:
+		killed_bosses.append(boss_id)
+		add_souls(reward_souls)
+
+
+func enter_zone(zone_name: String) -> void:
+	if current_zone != zone_name:
+		current_zone = zone_name
+		zone_entered.emit(zone_name)
+
+
+========================================
+ФАЙЛ: graphics_setup.gd
+========================================
+extends Node3D
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	_style_arena()
+	_build_bonfire()
+	_dress_player()
+	_dress_boss()
+
+
+func _mat(col: Color, metal: float = 0.2, rough: float = 0.7, emit: Color = Color.BLACK, emit_pwr: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.metallic = metal
+	m.roughness = rough
+	if emit_pwr > 0.0:
+		m.emission_enabled = true
+		m.emission = emit
+		m.emission_energy_multiplier = emit_pwr
+	return m
+
+
+func _part(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.rotation_degrees = rot
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
+func _style_arena() -> void:
+	var floor_mesh := get_node_or_null("../Floor/MeshInstance3D") as MeshInstance3D
+	if floor_mesh: floor_mesh.material_override = _mat(Color(0.11, 0.1, 0.12), 0.1, 0.92)
+	var col_mat := _mat(Color(0.18, 0.16, 0.17), 0.15, 0.85)
+	var cap_mat := _mat(Color(0.25, 0.21, 0.18), 0.4, 0.6)
+	for i in range(8):
+		var ang := i * TAU / 8.0
+		var pillar := Node3D.new()
+		pillar.position = Vector3(cos(ang) * 18.0, 0.0, sin(ang) * 18.0)
+		add_child(pillar)
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.75; cyl.bottom_radius = 0.9; cyl.height = 9.0
+		_part(pillar, cyl, Vector3(0, 4.5, 0), col_mat)
+		var box := BoxMesh.new()
+		box.size = Vector3(2.2, 0.8, 2.2)
+		_part(pillar, box, Vector3(0, 0.4, 0), cap_mat)
+		_part(pillar, box, Vector3(0, 8.8, 0), cap_mat)
+
+
+func _build_bonfire() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var ash := CylinderMesh.new(); ash.top_radius = 0.9; ash.bottom_radius = 1.4; ash.height = 0.35
+	_part(root, ash, Vector3(0, 0.15, 0), _mat(Color(0.12, 0.1, 0.1), 0.0, 0.95))
+	var ember := SphereMesh.new(); ember.radius = 0.45
+	_part(root, ember, Vector3(0, 0.25, 0), _mat(Color(1.0, 0.3, 0.05), 0.0, 0.8, Color(1.0, 0.35, 0.05), 3.5))
+	var blade := BoxMesh.new(); blade.size = Vector3(0.08, 1.5, 0.16)
+	_part(root, blade, Vector3(0, 0.85, 0), _mat(Color(0.6, 0.58, 0.55), 0.9, 0.3), Vector3(12, 20, -10))
+
+	var p := GPUParticles3D.new()
+	p.position = Vector3(0, 0.45, 0); p.amount = 32; p.lifetime = 1.1
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0); pm.spread = 22.0; pm.initial_velocity_min = 1.2; pm.initial_velocity_max = 2.4; pm.gravity = Vector3(0, 1.5, 0)
+	p.process_material = pm
+	var quad := SphereMesh.new(); quad.radius = 0.08
+	quad.material = _mat(Color(1.0, 0.5, 0.1), 0.0, 0.5, Color(1.0, 0.45, 0.05), 4.0)
+	p.draw_pass_1 = quad
+	root.add_child(p)
+
+
+func _dress_player() -> void:
+	var vis := get_node_or_null("../Player/Visual") as Node3D
+	if not vis: return
+	var steel := _mat(Color(0.55, 0.58, 0.64), 0.88, 0.28)
+	var body := vis.get_node_or_null("Mesh") as MeshInstance3D
+	if body: body.material_override = steel
+
+	var helm := CylinderMesh.new(); helm.top_radius = 0.34; helm.bottom_radius = 0.38; helm.height = 0.48
+	_part(vis, helm, Vector3(0, 0.68, 0), steel)
+	var visor := BoxMesh.new(); visor.size = Vector3(0.42, 0.08, 0.2)
+	_part(vis, visor, Vector3(0, 0.7, -0.32), _mat(Color(0.05, 0.05, 0.06), 0.5, 0.4))
+	var pauldron := SphereMesh.new(); pauldron.radius = 0.28
+	_part(vis, pauldron, Vector3(-0.48, 0.35, 0), steel)
+	_part(vis, pauldron, Vector3(0.48, 0.35, 0), steel)
+	var cape := BoxMesh.new(); cape.size = Vector3(0.75, 1.15, 0.06)
+	_part(vis, cape, Vector3(0, -0.05, 0.44), _mat(Color(0.48, 0.06, 0.08), 0.05, 0.85), Vector3(10, 0, 0))
+
+	var shield := vis.get_node_or_null("ShieldMesh") as MeshInstance3D
+	if shield:
+		var sm := BoxMesh.new(); sm.size = Vector3(0.65, 0.95, 0.1)
+		shield.mesh = sm; shield.material_override = steel
+		var crest := BoxMesh.new(); crest.size = Vector3(0.25, 0.45, 0.12)
+		_part(shield, crest, Vector3.ZERO, _mat(Color(0.85, 0.68, 0.22), 0.9, 0.25))
+
+	var sword := vis.get_node_or_null("SwordPivot/SwordMesh") as MeshInstance3D
+	if sword: sword.material_override = _mat(Color(0.82, 0.85, 0.9), 0.95, 0.18)
+
+
+func _dress_boss() -> void:
+	var vis := get_node_or_null("../Boss/Visual") as Node3D
+	if not vis: return
+	var dark_armor := _mat(Color(0.12, 0.11, 0.14), 0.85, 0.35)
+	var fire_mat := _mat(Color(1.0, 0.3, 0.05), 0.2, 0.4, Color(1.0, 0.35, 0.05), 3.2)
+	var body := vis.get_node_or_null("BodyMesh") as MeshInstance3D
+	if body: body.material_override = dark_armor
+
+	var crown := CylinderMesh.new(); crown.top_radius = 0.62; crown.bottom_radius = 0.52; crown.height = 0.5
+	_part(vis, crown, Vector3(0, 1.15, 0), dark_armor)
+	var eye := SphereMesh.new(); eye.radius = 0.08
+	_part(vis, eye, Vector3(-0.22, 1.05, -0.58), fire_mat)
+	_part(vis, eye, Vector3(0.22, 1.05, -0.58), fire_mat)
+	var horn := CylinderMesh.new(); horn.top_radius = 0.0; horn.bottom_radius = 0.14; horn.height = 0.75
+	_part(vis, horn, Vector3(-0.55, 1.45, 0), dark_armor, Vector3(0, 0, 28))
+	_part(vis, horn, Vector3(0.55, 1.45, 0), dark_armor, Vector3(0, 0, -28))
+
+	var bsword := vis.get_node_or_null("WeaponPivot/SwordMesh") as MeshInstance3D
+	if bsword: bsword.material_override = fire_mat
+
+
+========================================
+ФАЙЛ: hud.gd
+========================================
+extends CanvasLayer
+
+var hp_bar: ProgressBar
+var stam_bar: ProgressBar
+var estus_label: Label
+var boss_panel: Control
+var boss_bar: ProgressBar
+var banner_panel: ColorRect
+var banner_label: Label
+var is_ended: bool = false
+
+
+func _ready() -> void:
+	_build_ui()
+	await get_tree().process_frame
+	var player := get_tree().get_first_node_in_group("player")
+	if player:
+		player.stats_changed.connect(_on_player_stats)
+		player.died.connect(func(): _show_banner("YOU DIED", Color(0.65, 0.06, 0.06)))
+	var boss := get_tree().get_first_node_in_group("boss")
+	if boss:
+		boss.hp_changed.connect(_on_boss_hp)
+		boss.boss_died.connect(func(): _show_banner("HEIR OF FIRE DESTROYED", Color(0.85, 0.65, 0.15)))
+
+
+func _build_ui() -> void:
+	var top_box := VBoxContainer.new()
+	top_box.position = Vector2(28, 24)
+	add_child(top_box)
+
+	hp_bar = _make_bar(Vector2(280, 18), Color(0.62, 0.08, 0.08))
+	top_box.add_child(hp_bar)
+
+	stam_bar = _make_bar(Vector2(230, 14), Color(0.14, 0.52, 0.22))
+	top_box.add_child(stam_bar)
+
+	estus_label = Label.new()
+	estus_label.text = "ESTUS FLASK [R]: 3"
+	estus_label.add_theme_color_override("font_color", Color(0.95, 0.72, 0.2))
+	top_box.add_child(estus_label)
+
+	boss_panel = VBoxContainer.new()
+	boss_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	boss_panel.offset_left = 140
+	boss_panel.offset_right = -140
+	boss_panel.offset_top = -78
+	boss_panel.offset_bottom = -28
+	add_child(boss_panel)
+
+	var boss_title := Label.new()
+	boss_title.text = "LORD OF CINDER"
+	boss_title.add_theme_color_override("font_color", Color(0.9, 0.85, 0.78))
+	boss_panel.add_child(boss_title)
+
+	boss_bar = _make_bar(Vector2(600, 16), Color(0.58, 0.06, 0.06))
+	boss_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boss_panel.add_child(boss_bar)
+
+	banner_panel = ColorRect.new()
+	banner_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	banner_panel.color = Color(0.0, 0.0, 0.0, 0.78)
+	banner_panel.visible = false
+	add_child(banner_panel)
+
+	banner_label = Label.new()
+	banner_label.set_anchors_preset(Control.PRESET_CENTER)
+	banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_label.add_theme_font_size_override("font_size", 42)
+	banner_panel.add_child(banner_label)
+
+
+func _make_bar(sz: Vector2, fill_color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = sz
+	bar.show_percentage = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fill_color
+	bar.add_theme_stylebox_override("fill", sb)
+	return bar
+
+
+func _on_player_stats(hp: float, max_hp: float, stam: float, max_stam: float, estus: int) -> void:
+	hp_bar.max_value = max_hp
+	hp_bar.value = hp
+	stam_bar.max_value = max_stam
+	stam_bar.value = stam
+	estus_label.text = "ESTUS FLASK [R]: %d" % estus
+
+
+func _on_boss_hp(hp: float, max_hp: float, phase: int) -> void:
+	boss_bar.max_value = max_hp
+	boss_bar.value = hp
+	if hp <= 0.0:
+		boss_panel.visible = false
+
+
+func _show_banner(title: String, col: Color) -> void:
+	is_ended = true
+	banner_panel.visible = true
+	banner_label.add_theme_color_override("font_color", col)
+	banner_label.text = "%s\n\n[Press SPACE or F5 to Rekindle]" % title
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_ended and event.is_action_pressed("dodge"):
+		get_tree().reload_current_scene()
+
+
+========================================
+ФАЙЛ: humanoid_rig.gd
+========================================
+extends Node3D
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_build_humanoid("../Player/Visual", false)
+	_build_humanoid("../Boss/Visual", true)
+
+
+func _mat(col: Color, metal: float = 0.85, rough: float = 0.3, emit: Color = Color.BLACK, emit_pwr: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.metallic = metal
+	m.roughness = rough
+	if emit_pwr > 0.0:
+		m.emission_enabled = true
+		m.emission = emit
+		m.emission_energy_multiplier = emit_pwr
+	return m
+
+
+func _box(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
+	mi.position = pos
+	mi.rotation_degrees = rot
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
+func _pivot(parent: Node3D, node_name: String, pos: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.name = node_name
+	n.position = pos
+	parent.add_child(n)
+	return n
+
+
+func _build_humanoid(vis_path: String, is_boss: bool) -> void:
+	var vis := get_node_or_null(vis_path) as Node3D
+	if not vis: return
+
+	for child in vis.get_children():
+		if child is MeshInstance3D and child.name != "ShieldMesh":
+			child.visible = false
+
+	var s := 1.48 if is_boss else 1.0
+	var armor := _mat(Color(0.13, 0.12, 0.16) if is_boss else Color(0.56, 0.6, 0.68), 0.88, 0.28)
+	var trim := _mat(Color(1.0, 0.28, 0.05) if is_boss else Color(0.85, 0.68, 0.22), 0.9, 0.25, Color(1.0, 0.3, 0.05) if is_boss else Color.BLACK, 2.2 if is_boss else 0.0)
+	var cloth := _mat(Color(0.18, 0.04, 0.05) if is_boss else Color(0.52, 0.06, 0.08), 0.05, 0.88)
+
+	var rig := _pivot(vis, "HumanRig", Vector3.ZERO)
+
+	# Торс и пояс
+	_box(rig, Vector3(0.56, 0.66, 0.32) * s, Vector3(0, 0.18, 0) * s, armor)
+	_box(rig, Vector3(0.46, 0.16, 0.34) * s, Vector3(0, -0.16, 0) * s, trim)
+
+	# Голова и шлем
+	var head := _pivot(rig, "HeadPivot", Vector3(0, 0.56, 0) * s)
+	_box(head, Vector3(0.32, 0.34, 0.34) * s, Vector3(0, 0.18, 0) * s, armor)
+	_box(head, Vector3(0.28, 0.06, 0.06) * s, Vector3(0, 0.2, -0.17) * s, trim if is_boss else _mat(Color(0.05, 0.05, 0.06), 0.4, 0.5))
+
+	if is_boss:
+		_box(head, Vector3(0.08, 0.34, 0.08) * s, Vector3(-0.2, 0.42, 0) * s, armor, Vector3(0, 0, 22))
+		_box(head, Vector3(0.08, 0.34, 0.08) * s, Vector3(0.2, 0.42, 0) * s, armor, Vector3(0, 0, -22))
+
+	# Плащ за спиной
+	var cape := _pivot(rig, "CapePivot", Vector3(0, 0.46, 0.18) * s)
+	_box(cape, Vector3(0.56, 0.96, 0.04) * s, Vector3(0, -0.48, 0.04) * s, cloth, Vector3(8, 0, 0))
+
+	# Ноги (левая и правая)
+	for side in [-1.0, 1.0]:
+		var leg_name := "LegL" if side < 0 else "LegR"
+		var leg := _pivot(rig, leg_name, Vector3(0.16 * side, -0.22, 0) * s)
+		_box(leg, Vector3(0.19, 0.62, 0.21) * s, Vector3(0, -0.31, 0) * s, armor)
+		_box(leg, Vector3(0.2, 0.12, 0.28) * s, Vector3(0, -0.62, -0.04) * s, trim)
+
+	# Руки (левая и правая)
+	for side in [-1.0, 1.0]:
+		var arm_name := "ArmL" if side < 0 else "ArmR"
+		var arm := _pivot(rig, arm_name, Vector3(0.38 * side, 0.44, 0) * s)
+		_box(arm, Vector3(0.22, 0.22, 0.24) * s, Vector3(0.03 * side, 0.02, 0) * s, trim)
+		_box(arm, Vector3(0.16, 0.56, 0.16) * s, Vector3(0.02 * side, -0.28, 0) * s, armor)
+
+	var weapon := vis.get_node_or_null("SwordPivot") if not is_boss else vis.get_node_or_null("WeaponPivot")
+	var arm_r := rig.get_node_or_null("ArmR")
+	if weapon and arm_r:
+		weapon.reparent(arm_r)
+		weapon.position = Vector3(0.0, -0.48, -0.05) * s
+
+	var shield := vis.get_node_or_null("ShieldMesh")
+	var arm_l := rig.get_node_or_null("ArmL")
+	if shield and arm_l:
+		shield.reparent(arm_l)
+		shield.position = Vector3(-0.1, -0.32, -0.18) * s
+
+
+========================================
+ФАЙЛ: lava_shader.gd
+========================================
+extends Node3D
+
+const LAVA_CODE := """
+shader_type spatial;
+render_mode cull_disabled;
+
+uniform float speed : hint_range(0.1, 4.0) = 1.2;
+uniform float scale : hint_range(1.0, 20.0) = 6.0;
+uniform float glow_power : hint_range(1.0, 10.0) = 4.2;
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+		f.y
+	);
+}
+
+void fragment() {
+	vec2 uv = UV * scale;
+	float t = TIME * speed;
+	float n1 = noise(uv + vec2(t * 0.4, -t * 0.9));
+	float n2 = noise(uv * 2.1 - vec2(t * 0.6, t * 0.5));
+	float cracks = smoothstep(0.38, 0.72, n1 * 0.6 + n2 * 0.4);
+	vec3 dark_rock = vec3(0.08, 0.05, 0.05);
+	vec3 lava_col = mix(vec3(0.95, 0.18, 0.02), vec3(1.0, 0.78, 0.15), cracks);
+	ALBEDO = mix(dark_rock, lava_col, cracks);
+	EMISSION = lava_col * cracks * glow_power;
+	ROUGHNESS = mix(0.85, 0.25, cracks);
+}
+"""
+
+const RUNE_CODE := """
+shader_type spatial;
+render_mode blend_add, depth_draw_never, cull_disabled, unshaded;
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float ang = atan(p.y, p.x) + TIME * 0.45;
+	float outer = smoothstep(0.03, 0.0, abs(r - 0.88));
+	float inner = smoothstep(0.025, 0.0, abs(r - 0.64));
+	float runes = step(0.35, sin(ang * 16.0)) * smoothstep(0.09, 0.0, abs(r - 0.76));
+	float pulse = 0.75 + 0.25 * sin(TIME * 3.0);
+	float alpha = clamp((outer + inner + runes) * pulse, 0.0, 1.0);
+	ALBEDO = vec3(1.0, 0.42, 0.08);
+	ALPHA = alpha * 0.85;
+}
+"""
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_apply_lava_to_boss_sword()
+	_apply_lava_to_bonfire()
+	_create_rune_circle()
+
+
+func _make_shader_mat(code: String, params: Dictionary = {}) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = code
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	for k in params:
+		mat.set_shader_parameter(k, params[k])
+	return mat
+
+
+func _apply_lava_to_boss_sword() -> void:
+	var boss := get_node_or_null("../Boss")
+	if not boss:
+		return
+	var sword := boss.find_child("SwordMesh", true, false) as MeshInstance3D
+	if sword:
+		sword.material_override = _make_shader_mat(LAVA_CODE, {"speed": 1.6, "scale": 7.0, "glow_power": 5.0})
+
+
+func _apply_lava_to_bonfire() -> void:
+	var gfx := get_node_or_null("../GraphicsSetup")
+	if not gfx:
+		return
+	for mi in gfx.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh is SphereMesh and mi.mesh.radius > 0.3:
+			mi.material_override = _make_shader_mat(LAVA_CODE, {"speed": 0.9, "scale": 5.0, "glow_power": 4.5})
+
+
+func _create_rune_circle() -> void:
+	var ring := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(7.5, 7.5)
+	ring.mesh = pm
+	ring.position = Vector3(0.0, 0.03, 0.0)
+	ring.material_override = _make_shader_mat(RUNE_CODE)
+	add_child(ring)
+
+
+========================================
+ФАЙЛ: pbr_textures.gd
+========================================
+extends Node3D
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_apply_pbr_materials()
+
+
+func _make_noise_tex(seed_val: int, freq: float, noise_type: FastNoiseLite.NoiseType, as_normal: bool = false, bump: float = 8.0, tile: Vector3 = Vector3(1, 1, 1)) -> NoiseTexture2D:
+	var fn := FastNoiseLite.new()
+	fn.seed = seed_val
+	fn.frequency = freq
+	fn.noise_type = noise_type
+	fn.fractal_octaves = 4
+	var nt := NoiseTexture2D.new()
+	nt.width = 512
+	nt.height = 512
+	nt.seamless = true
+	nt.as_normal_map = as_normal
+	if as_normal:
+		nt.bump_strength = bump
+	nt.noise = fn
+	return nt
+
+
+func _make_pbr(col: Color, metal: float, rough: float, seed_val: int, freq: float, ntype: FastNoiseLite.NoiseType, bump: float, uv_scale: Vector3) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.albedo_texture = _make_noise_tex(seed_val, freq, ntype, false)
+	m.normal_enabled = true
+	m.normal_texture = _make_noise_tex(seed_val, freq, ntype, true, bump)
+	m.normal_scale = 1.4
+	m.roughness = rough
+	m.roughness_texture = _make_noise_tex(seed_val + 77, freq * 1.3, ntype, false)
+	m.metallic = metal
+	m.uv1_scale = uv_scale
+	m.uv1_triplanar = true
+	return m
+
+
+func _apply_pbr_materials() -> void:
+	var stone_floor := _make_pbr(Color(0.22, 0.2, 0.22), 0.05, 0.9, 101, 0.045, FastNoiseLite.TYPE_CELLULAR, 12.0, Vector3(0.35, 0.35, 0.35))
+	var stone_pillar := _make_pbr(Color(0.26, 0.24, 0.25), 0.08, 0.85, 202, 0.06, FastNoiseLite.TYPE_CELLULAR, 10.0, Vector3(0.5, 0.5, 0.5))
+	var forged_steel := _make_pbr(Color(0.68, 0.72, 0.78), 0.9, 0.32, 303, 0.14, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 5.0, Vector3(2.0, 2.0, 2.0))
+	var obsidian_armor := _make_pbr(Color(0.16, 0.14, 0.19), 0.85, 0.38, 404, 0.09, FastNoiseLite.TYPE_CELLULAR, 9.0, Vector3(1.5, 1.5, 1.5))
+	var cloth_cape := _make_pbr(Color(0.55, 0.07, 0.09), 0.02, 0.92, 505, 0.25, FastNoiseLite.TYPE_PERLIN, 4.0, Vector3(4.0, 4.0, 4.0))
+
+	var floor_mesh := get_node_or_null("../Floor/MeshInstance3D") as MeshInstance3D
+	if floor_mesh:
+		floor_mesh.material_override = stone_floor
+
+	var gfx := get_node_or_null("../GraphicsSetup")
+	if gfx:
+		for mi in gfx.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh is CylinderMesh or mi.mesh is BoxMesh:
+				mi.material_override = stone_pillar
+
+	_retexture_rig("../Player/Visual/HumanRig", forged_steel, cloth_cape)
+	_retexture_rig("../Boss/Visual/HumanRig", obsidian_armor, cloth_cape)
+
+
+func _retexture_rig(rig_path: String, metal_mat: Material, cloth_mat: Material) -> void:
+	var rig := get_node_or_null(rig_path)
+	if not rig:
+		return
+	for mi in rig.find_children("*", "MeshInstance3D", true, false):
+		if mi.material_override is StandardMaterial3D and mi.material_override.emission_enabled:
+			continue
+		if mi.get_parent() and mi.get_parent().name == "CapePivot":
+			mi.material_override = cloth_mat
+		else:
+			mi.material_override = metal_mat
+
+
+========================================
+ФАЙЛ: player.gd
+========================================
+extends CharacterBody3D
+
+signal stats_changed(hp: float, max_hp: float, stamina: float, max_stamina: float, estus: int)
+signal died
+
+@export var move_speed: float = 6.0
+@export var dodge_speed: float = 13.0
+@export var max_hp: float = 100.0
+@export var max_stamina: float = 100.0
+@export var estus_charges: int = 3
+
+var hp: float = max_hp
+var stamina: float = max_stamina
+var is_dodging: bool = false
+var is_invulnerable: bool = false
+var is_attacking: bool = false
+var is_blocking: bool = false
+var combo_step: int = 0
+var dodge_dir: Vector3 = Vector3.FORWARD
+var stamina_regen_delay: float = 0.0
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+@onready var visual: Node3D = $Visual
+@onready var sword_pivot: Node3D = $Visual/SwordPivot
+@onready var hitbox: Area3D = $Visual/SwordPivot/Hitbox
+@onready var shield_mesh: Node3D = $Visual/ShieldMesh
+
+
+func _ready() -> void:
+    add_to_group("player")
+    hitbox.monitoring = false
+    hitbox.body_entered.connect(func(b):
+        if b.is_in_group("boss") and b.has_method("take_damage"):
+            var gs := get_tree().get_first_node_in_group("game_state")
+            var bonus: float = gs.get_bonus_damage() if gs and gs.has_method("get_bonus_damage") else 0.0
+            b.take_damage(26.0 + combo_step * 8.0 + bonus)
+    )
+    _emit_stats()
+
+
+func _physics_process(delta: float) -> void:
+    if hp <= 0.0: return
+    if not is_on_floor(): velocity.y -= gravity * delta
+    if stamina_regen_delay > 0.0: stamina_regen_delay -= delta
+    elif stamina < max_stamina and not is_dodging and not is_attacking:
+        stamina = min(max_stamina, stamina + (12.0 if is_blocking else 28.0) * delta)
+        _emit_stats()
+
+    _handle_actions()
+    if is_dodging:
+        velocity.x = dodge_dir.x * dodge_speed
+        velocity.z = dodge_dir.z * dodge_speed
+    elif not is_attacking:
+        var dir := _get_move_dir()
+        var spd := move_speed * (0.55 if is_blocking else 1.0)
+        velocity.x = dir.x * spd
+        velocity.z = dir.z * spd
+        if dir.length() > 0.1:
+            visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-dir.x, -dir.z), 12.0 * delta)
+    else:
+        velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
+        velocity.z = move_toward(velocity.z, 0.0, 20.0 * delta)
+    move_and_slide()
+
+
+func _get_move_dir() -> Vector3:
+    var inp := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+    var cam := get_viewport().get_camera_3d()
+    var basis := cam.global_transform.basis if cam else global_transform.basis
+    return (Vector3(basis.x.x, 0, basis.x.z).normalized() * inp.x + Vector3(basis.z.x, 0, basis.z.z).normalized() * inp.y).normalized()
+
+
+func _handle_actions() -> void:
+    is_blocking = Input.is_action_pressed("block") and not is_dodging and not is_attacking and stamina > 5.0
+    if shield_mesh: shield_mesh.position.z = -0.65 if is_blocking else -0.45
+    if Input.is_action_just_pressed("dodge") and not is_dodging and not is_attacking and stamina >= 25.0:
+        _start_dodge()
+    elif Input.is_action_just_pressed("attack") and not is_dodging and not is_attacking and stamina >= 20.0:
+        _start_attack()
+    elif Input.is_action_just_pressed("heal") and not is_dodging and not is_attacking and estus_charges > 0 and hp < max_hp:
+        estus_charges -= 1
+        hp = min(max_hp, hp + 45.0)
+        _emit_stats()
+
+
+func _start_dodge() -> void:
+    _spend_stamina(25.0)
+    is_dodging = true
+    is_invulnerable = true
+    var d := _get_move_dir()
+    dodge_dir = d if d.length() > 0.1 else -visual.global_transform.basis.z.normalized()
+    visual.rotation.y = atan2(-dodge_dir.x, -dodge_dir.z)
+    create_tween().tween_property(visual, "rotation:x", -TAU, 0.38)
+    await get_tree().create_timer(0.28).timeout
+    is_invulnerable = false
+    await get_tree().create_timer(0.12).timeout
+    visual.rotation.x = 0.0
+    is_dodging = false
+
+
+func _start_attack() -> void:
+    _spend_stamina(20.0)
+    is_attacking = true
+    combo_step = (combo_step + 1) % 2
+    hitbox.monitoring = true
+    var ang := -1.1 if combo_step == 1 else 1.1
+    sword_pivot.rotation.y = ang
+    var tw := create_tween()
+    tw.tween_property(sword_pivot, "rotation:y", -ang, 0.24)
+    await tw.finished
+    hitbox.monitoring = false
+    sword_pivot.rotation.y = 0.0
+    is_attacking = false
+
+
+func take_damage(amount: float, attacker_pos: Vector3) -> void:
+    if is_invulnerable or hp <= 0.0: return
+    var dmg := amount
+    if is_blocking and (-visual.global_transform.basis.z.normalized()).dot((attacker_pos - global_position).normalized()) > 0.3 and stamina >= amount * 0.6:
+        _spend_stamina(amount * 0.6)
+        dmg = amount * 0.15
+    hp = max(0.0, hp - dmg)
+    _emit_stats()
+    if hp <= 0.0: died.emit()
+
+
+func _spend_stamina(cost: float) -> void:
+    stamina = max(0.0, stamina - cost)
+    stamina_regen_delay = 0.85
+    _emit_stats()
+
+
+func _emit_stats() -> void:
+    stats_changed.emit(hp, max_hp, stamina, max_stamina, estus_charges)
+
+
+========================================
+ФАЙЛ: rpg_hud.gd
+========================================
+extends CanvasLayer
+
+var souls_label: Label
+var prompt_label: Label
+var zone_label: Label
+var level_panel: PanelContainer
+var info_label: Label
+var gs: Node
+
+
+func _ready() -> void:
+	add_to_group("rpg_hud")
+	_build_ui()
+	await get_tree().process_frame
+	gs = get_tree().get_first_node_in_group("game_state")
+	if gs:
+		gs.souls_changed.connect(func(s): souls_label.text = "ДУШИ: %d" % s)
+		gs.zone_entered.connect(_show_zone_banner)
+		souls_label.text = "ДУШИ: %d" % gs.souls
+
+
+func _build_ui() -> void:
+	souls_label = Label.new()
+	souls_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	souls_label.offset_left = -220; souls_label.offset_top = -54
+	souls_label.offset_right = -24; souls_label.offset_bottom = -20
+	souls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	souls_label.add_theme_font_size_override("font_size", 22)
+	souls_label.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72))
+	add_child(souls_label)
+
+	prompt_label = Label.new()
+	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	prompt_label.offset_left = -260; prompt_label.offset_top = -135
+	prompt_label.offset_right = 260; prompt_label.offset_bottom = -100
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_label.add_theme_font_size_override("font_size", 20)
+	prompt_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	add_child(prompt_label)
+
+	zone_label = Label.new()
+	zone_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	zone_label.offset_left = -350; zone_label.offset_top = 95
+	zone_label.offset_right = 350; zone_label.offset_bottom = 155
+	zone_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	zone_label.add_theme_font_size_override("font_size", 36)
+	zone_label.add_theme_color_override("font_color", Color(0.92, 0.82, 0.62))
+	zone_label.modulate.a = 0.0
+	add_child(zone_label)
+
+	level_panel = PanelContainer.new()
+	level_panel.set_anchors_preset(Control.PRESET_CENTER)
+	level_panel.offset_left = -210; level_panel.offset_top = -150
+	level_panel.offset_right = 210; level_panel.offset_bottom = 150
+	level_panel.visible = false
+	add_child(level_panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	level_panel.add_child(vbox)
+
+	info_label = Label.new()
+	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(info_label)
+
+	for st in [["vigor", "+ Здоровье (Vigor)"], ["endurance", "+ Выносливость (Endurance)"], ["strength", "+ Сила меча (Strength)"]]:
+		var btn := Button.new()
+		btn.text = st[1]
+		btn.pressed.connect(func(): _on_upgrade(st[0]))
+		vbox.add_child(btn)
+
+	var close_btn := Button.new()
+	close_btn.text = "Встать от костра [Esc]"
+	close_btn.pressed.connect(_close_level_up)
+	vbox.add_child(close_btn)
+
+
+func set_prompt(txt: String) -> void:
+	prompt_label.text = txt
+
+
+func _show_zone_banner(title: String) -> void:
+	zone_label.text = title
+	var tw := create_tween()
+	tw.tween_property(zone_label, "modulate:a", 1.0, 0.5)
+	tw.tween_interval(2.0)
+	tw.tween_property(zone_label, "modulate:a", 0.0, 0.8)
+
+
+func open_level_up(bonfire_name: String) -> void:
+	level_panel.visible = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	_refresh_stats_text(bonfire_name)
+
+
+func _refresh_stats_text(title: String = "Костер") -> void:
+	if not gs: return
+	info_label.text = "%s\nДуши: %d | Цена уровня: %d\nVigor: %d  |  Endurance: %d  |  Strength: %d" % [
+		title, gs.souls, gs.get_upgrade_cost(), gs.vigor, gs.endurance, gs.strength
+	]
+
+
+func _on_upgrade(stat_name: String) -> void:
+	if gs and gs.upgrade_stat(stat_name):
+		var p := get_tree().get_first_node_in_group("player")
+		if p:
+			p.max_hp = gs.get_max_hp(); p.hp = p.max_hp
+			p.max_stamina = gs.get_max_stamina(); p.stamina = p.max_stamina
+			if p.has_method("_emit_stats"): p._emit_stats()
+		_refresh_stats_text()
+
+
+func _close_level_up() -> void:
+	level_panel.visible = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+========================================
+ФАЙЛ: vfx_manager.gd
+========================================
+extends Node3D
+
+var player: Node3D
+var boss: Node3D
+var cam_rig: Node3D
+var lock_ring: MeshInstance3D
+var phase2_aura: GPUParticles3D
+var last_boss_hp: float = -1.0
+var last_player_hp: float = -1.0
+var last_player_stam: float = -1.0
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	player = get_tree().get_first_node_in_group("player")
+	boss = get_tree().get_first_node_in_group("boss")
+	cam_rig = get_tree().get_first_node_in_group("camera_rig")
+	_create_lock_ring()
+
+	if player:
+		player.stats_changed.connect(_on_player_stats)
+	if boss:
+		boss.hp_changed.connect(_on_boss_hp)
+
+
+func _create_lock_ring() -> void:
+	lock_ring = MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 1.05
+	torus.outer_radius = 1.2
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.85, 0.35)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.78, 0.2)
+	mat.emission_energy_multiplier = 3.5
+	torus.material = mat
+	lock_ring.mesh = torus
+	lock_ring.visible = false
+	add_child(lock_ring)
+
+
+func _process(delta: float) -> void:
+	if cam_rig and is_instance_valid(cam_rig) and cam_rig.get("locked_target") and is_instance_valid(cam_rig.locked_target):
+		var target: Node3D = cam_rig.locked_target
+		lock_ring.visible = true
+		lock_ring.global_position = target.global_position + Vector3(0.0, 0.12, 0.0)
+		lock_ring.rotation.y += 2.2 * delta
+	else:
+		lock_ring.visible = false
+
+
+func _on_boss_hp(hp: float, _max_hp: float, phase: int) -> void:
+	if last_boss_hp > 0.0 and hp < last_boss_hp and boss and is_instance_valid(boss):
+		spawn_sparks(boss.global_position + Vector3(0.0, 1.3, 0.0), Color(1.0, 0.65, 0.15))
+		if cam_rig and cam_rig.has_method("add_shake"):
+			cam_rig.add_shake(0.18)
+	last_boss_hp = hp
+
+	if phase == 2 and not phase2_aura and boss and is_instance_valid(boss):
+		phase2_aura = _make_spark_emitter(28, 0.8, Color(1.0, 0.25, 0.05), false)
+		phase2_aura.position = Vector3(0.0, 1.0, 0.0)
+		boss.add_child(phase2_aura)
+
+
+func _on_player_stats(hp: float, _max_hp: float, stam: float, _max_stam: float, _estus: int) -> void:
+	if player and is_instance_valid(player):
+		if last_player_hp > 0.0 and hp < last_player_hp:
+			spawn_sparks(player.global_position + Vector3(0.0, 1.0, 0.0), Color(0.95, 0.15, 0.1))
+			if cam_rig and cam_rig.has_method("add_shake"):
+				cam_rig.add_shake(0.32)
+		elif last_player_stam > 0.0 and stam < last_player_stam - 8.0 and player.get("is_blocking"):
+			spawn_sparks(player.global_position + Vector3(0.0, 1.1, 0.0), Color(0.4, 0.75, 1.0))
+			if cam_rig and cam_rig.has_method("add_shake"):
+				cam_rig.add_shake(0.14)
+	last_player_hp = hp
+	last_player_stam = stam
+
+
+func spawn_sparks(pos: Vector3, col: Color) -> void:
+	var p := _make_spark_emitter(18, 0.35, col, true)
+	p.global_position = pos
+	add_child(p)
+	p.emitting = true
+	await get_tree().create_timer(0.6).timeout
+	if is_instance_valid(p):
+		p.queue_free()
+
+
+func _make_spark_emitter(cnt: int, life: float, col: Color, one_shot: bool) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = cnt
+	p.lifetime = life
+	p.one_shot = one_shot
+	p.explosiveness = 0.95 if one_shot else 0.15
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 180.0 if one_shot else 45.0
+	pm.initial_velocity_min = 3.0 if one_shot else 1.2
+	pm.initial_velocity_max = 7.5 if one_shot else 2.8
+	pm.gravity = Vector3(0, -9.8 if one_shot else 2.0, 0)
+	p.process_material = pm
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.055
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.emission_enabled = true
+	mat.emission = col
+	mat.emission_energy_multiplier = 4.5
+	mesh.material = mat
+	p.draw_pass_1 = mesh
+	return p
+
+
+========================================
+ФАЙЛ: world_builder.gd
+========================================
+extends Node3D
+
+var mob_script := preload("res://enemy_mob.gd")
+var bonfire_script := preload("res://bonfire_point.gd")
+var boss_script := preload("res://boss.gd")
+var zone_areas: Array[Dictionary] = []
+var player: Node3D
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	_expand_ground()
+	_build_roads_and_walls()
+	_build_regions()
+	player = get_tree().get_first_node_in_group("player")
+	if player:
+		player.global_position = Vector3(0.0, 1.2, 6.0)
+
+
+func _expand_ground() -> void:
+	var fl := get_node_or_null("../Floor")
+	if fl:
+		var col := fl.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		var mi := fl.get_node_or_null("MeshInstance3D") as MeshInstance3D
+		if col and col.shape is BoxShape3D: col.shape.size = Vector3(240, 1, 240)
+		if mi and mi.mesh is BoxMesh: mi.mesh.size = Vector3(240, 1, 240)
+
+
+func _box(pos: Vector3, sz: Vector3, col: Color, emit: Color = Color.BLACK) -> void:
+	var sb := StaticBody3D.new()
+	sb.position = pos
+	add_child(sb)
+	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = sz; cs.shape = bs
+	sb.add_child(cs)
+	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = sz
+	var mat := StandardMaterial3D.new(); mat.albedo_color = col; mat.roughness = 0.85
+	if emit != Color.BLACK:
+		mat.emission_enabled = true; mat.emission = emit; mat.emission_energy_multiplier = 2.5
+	bm.material = mat; mi.mesh = bm
+	sb.add_child(mi)
+
+
+func _build_roads_and_walls() -> void:
+	var road_col := Color(0.28, 0.25, 0.22)
+	var wall_col := Color(0.15, 0.14, 0.16)
+	# Дороги к 3 регионам: Север, Запад, Восток
+	_box(Vector3(0, 0.02, -38), Vector3(7, 0.05, 65), road_col)
+	_box(Vector3(-38, 0.02, 0), Vector3(65, 0.05, 7), road_col)
+	_box(Vector3(38, 0.02, 0), Vector3(65, 0.05, 7), road_col)
+	# Внешний периметр мира
+	_box(Vector3(0, 4, -105), Vector3(210, 8, 3), wall_col)
+	_box(Vector3(0, 4, 32), Vector3(210, 8, 3), wall_col)
+	_box(Vector3(-105, 4, -36), Vector3(3, 8, 140), wall_col)
+	_box(Vector3(105, 4, -36), Vector3(3, 8, 140), wall_col)
+
+
+func _build_regions() -> void:
+	# 1. Центральный Храм Огня
+	_spawn_bonfire(Vector3(0, 0, 0), "Храм Огня")
+	zone_areas.append({"name": "ХРАМ ОГНЯ", "center": Vector3(0, 0, 0), "radius": 24.0})
+
+	# 2. Северный Бастион (Босс: Железный Голем)
+	_build_arena_gate(Vector3(0, 0, -56), false)
+	_spawn_bonfire(Vector3(6, 0, -48), "Предместье Бастиона")
+	_spawn_mob(Vector3(-4, 1.2, -32), "Страж Бастиона", 80, 16, 90, false)
+	_spawn_mob(Vector3(4, 1.2, -40), "Железный воин", 110, 22, 130, true)
+	_spawn_region_boss(Vector3(0, 1.8, -78), "golem", 280.0, 3.2, Color(0.45, 0.5, 0.58), 400)
+	zone_areas.append({"name": "СЕВЕРНЫЙ БАСТИОН", "center": Vector3(0, 0, -72), "radius": 28.0})
+
+	# 3. Западные Руины Пепла (Босс: Ведьма Бездны)
+	_build_arena_gate(Vector3(-56, 0, 0), true)
+	_spawn_bonfire(Vector3(-48, 0, 6), "Разрушенный Собор")
+	_spawn_mob(Vector3(-32, 1.2, -3), "Полый сектант", 75, 18, 95, false)
+	_spawn_mob(Vector3(-42, 1.2, 4), "Рыцарь Бездны", 120, 24, 150, true)
+	_spawn_region_boss(Vector3(-78, 1.8, 0), "witch", 320.0, 4.4, Color(0.45, 0.12, 0.65), 550)
+	zone_areas.append({"name": "ЗАПАДНЫЕ РУИНЫ БЕЗДНЫ", "center": Vector3(-72, 0, 0), "radius": 28.0})
+
+	# 4. Восточная Цитадель Пепла (Босс: Повелитель Пепла)
+	_build_arena_gate(Vector3(56, 0, 0), true)
+	_spawn_bonfire(Vector3(48, 0, -6), "Тронный Мост")
+	_spawn_mob(Vector3(34, 1.2, 3), "Пепельный мечник", 95, 20, 120, false)
+	_spawn_mob(Vector3(44, 1.2, -4), "Черный рыцарь", 145, 28, 190, true)
+	var main_boss := get_node_or_null("../Boss")
+	if main_boss: main_boss.global_position = Vector3(78, 1.8, 0)
+	zone_areas.append({"name": "ВОСТОЧНАЯ ЦИТАДЕЛЬ ПЕПЛА", "center": Vector3(72, 0, 0), "radius": 28.0})
+
+
+func _build_arena_gate(pos: Vector3, rotated: bool) -> void:
+	var p1 := pos + (Vector3(0, 3.5, -5.5) if rotated else Vector3(-5.5, 3.5, 0))
+	var p2 := pos + (Vector3(0, 3.5, 5.5) if rotated else Vector3(5.5, 3.5, 0))
+	_box(p1, Vector3(1.6, 7.0, 1.6), Color(0.2, 0.18, 0.18))
+	_box(p2, Vector3(1.6, 7.0, 1.6), Color(0.2, 0.18, 0.18))
+	var top_sz := Vector3(1.8, 1.2, 12.6) if rotated else Vector3(12.6, 1.2, 1.8)
+	_box(pos + Vector3(0, 7.2, 0), top_sz, Color(0.25, 0.22, 0.2), Color(1.0, 0.45, 0.1))
+
+
+func _spawn_bonfire(pos: Vector3, title: String) -> void:
+	var bf := Area3D.new()
+	bf.set_script(bonfire_script)
+	bf.bonfire_title = title
+	bf.position = pos
+	add_child(bf)
+
+
+func _spawn_mob(pos: Vector3, mname: String, mhp: float, dmg: float, reward: int, elite: bool) -> void:
+	var m := CharacterBody3D.new()
+	m.set_script(mob_script)
+	m.mob_name = mname; m.max_hp = mhp; m.damage = dmg; m.souls_reward = reward; m.is_elite = elite
+	m.position = pos
+	add_child(m)
+
+
+func _spawn_region_boss(pos: Vector3, boss_id: String, bhp: float, bspd: float, col: Color, reward: int) -> void:
+	var template := get_node_or_null("../Boss")
+	if not template: return
+	var b := template.duplicate()
+	b.position = pos
+	b.max_hp = bhp
+	b.move_speed = bspd
+	add_child(b)
+	var bm := b.get_node_or_null("Visual/BodyMesh") as MeshInstance3D
+	if bm:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = col; mat.metallic = 0.85
+		bm.material_override = mat
+	b.boss_died.connect(func():
+		var gs := get_tree().get_first_node_in_group("game_state")
+		if gs: gs.mark_boss_killed(boss_id, reward)
+	)
+
+
+func _process(_delta: float) -> void:
+	if not player or not is_instance_valid(player): return
+	var gs := get_tree().get_first_node_in_group("game_state")
+	if not gs: return
+	for z in zone_areas:
+		if player.global_position.distance_to(z["center"]) <= z["radius"]:
+			gs.enter_zone(z["name"])
+			return
