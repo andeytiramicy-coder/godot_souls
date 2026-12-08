@@ -1,6 +1,6 @@
-КОНТЕКСТ ПРОЕКТА: C:\Projects\godot_souls
-ОБНОВЛЕНО: 2026-12-06 11:17:31
-СПИСОК ФАЙЛОВ (28):
+ПРОЕКТ: C:\Projects\godot_souls | СТЕК: Godot 4 (GDScript со строгой типизацией)
+ОБНОВЛЕНО: 2026-12-06 17:22:27
+ФАЙЛЫ (28):
 - architecture_builder.gd
 - atmosphere_vfx.gd
 - biome_castle.gd
