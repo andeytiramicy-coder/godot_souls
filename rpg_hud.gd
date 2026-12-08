@@ -3,9 +3,11 @@ extends CanvasLayer
 var souls_label: Label
 var prompt_label: Label
 var zone_label: Label
+var event_label: Label
 var level_panel: PanelContainer
 var info_label: Label
 var gs: Node
+var last_souls: int = 0
 
 
 func _ready() -> void:
@@ -14,9 +16,16 @@ func _ready() -> void:
 	await get_tree().process_frame
 	gs = get_tree().get_first_node_in_group("game_state")
 	if gs:
-		gs.souls_changed.connect(func(s): souls_label.text = "ДУШИ: %d" % s)
+		last_souls = gs.souls
+		gs.souls_changed.connect(_on_souls_changed)
 		gs.zone_entered.connect(_show_zone_banner)
 		souls_label.text = "ДУШИ: %d" % gs.souls
+	var player := get_tree().get_first_node_in_group("player")
+	if player and player.has_signal("parried"):
+		player.parried.connect(func(_pos): show_event_banner("⚔️ ИДЕАЛЬНОЕ ПАРИРОВАНИЕ! (+25 СТАМИНЫ)", Color(1.0, 0.88, 0.35)))
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b.has_signal("died"):
+			b.died.connect(func(): show_event_banner("🔥 ВЕЛИКИЙ ВРАГ ПОВЕРЖЕН!", Color(1.0, 0.72, 0.25)))
 
 
 func _build_ui() -> void:
@@ -48,6 +57,16 @@ func _build_ui() -> void:
 	zone_label.modulate.a = 0.0
 	add_child(zone_label)
 
+	event_label = Label.new()
+	event_label.set_anchors_preset(Control.PRESET_CENTER)
+	event_label.offset_left = -360; event_label.offset_top = -220
+	event_label.offset_right = 360; event_label.offset_bottom = -170
+	event_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	event_label.add_theme_font_size_override("font_size", 28)
+	event_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
+	event_label.modulate.a = 0.0
+	add_child(event_label)
+
 	level_panel = PanelContainer.new()
 	level_panel.set_anchors_preset(Control.PRESET_CENTER)
 	level_panel.offset_left = -210; level_panel.offset_top = -150
@@ -77,6 +96,23 @@ func _build_ui() -> void:
 
 func set_prompt(txt: String) -> void:
 	prompt_label.text = txt
+
+
+func _on_souls_changed(s: int) -> void:
+	var diff := s - last_souls
+	last_souls = s
+	souls_label.text = "ДУШИ: %d" % s
+	if diff > 0:
+		show_event_banner("+%d ДУШ" % diff, Color(0.75, 0.95, 1.0))
+
+
+func show_event_banner(title: String, col: Color = Color(1.0, 0.88, 0.35)) -> void:
+	event_label.text = title
+	event_label.add_theme_color_override("font_color", col)
+	event_label.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_interval(1.2)
+	tw.tween_property(event_label, "modulate:a", 0.0, 0.6)
 
 
 func _show_zone_banner(title: String) -> void:
