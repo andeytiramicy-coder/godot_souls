@@ -1,7 +1,73 @@
 extends CharacterBody3D
 
 signal stats_changed(hp: float, max_hp: float, stamina: float, max_stamina: float, estus: int)
+signal parried(attacker_pos: Vector3)
 signal died
+=== END
+<<< FIND
+var is_blocking: bool = false
+var combo_step: int = 0
+=== REPLACE
+var is_blocking: bool = false
+var parry_timer: float = 0.0
+var combo_step: int = 0
+=== END
+<<< FIND
+func _physics_process(delta: float) -> void:
+    if hp <= 0.0: return
+    if not is_on_floor(): velocity.y -= gravity * delta
+    if stamina_regen_delay > 0.0: stamina_regen_delay -= delta
+=== REPLACE
+func _physics_process(delta: float) -> void:
+    if hp <= 0.0: return
+    if parry_timer > 0.0: parry_timer = max(0.0, parry_timer - delta)
+    if not is_on_floor(): velocity.y -= gravity * delta
+    if stamina_regen_delay > 0.0: stamina_regen_delay -= delta
+=== END
+<<< FIND
+func _handle_actions() -> void:
+    is_blocking = Input.is_action_pressed("block") and not is_dodging and not is_attacking and stamina > 5.0
+    if shield_mesh: shield_mesh.position.z = -0.65 if is_blocking else -0.45
+=== REPLACE
+func _handle_actions() -> void:
+    var wants_block := Input.is_action_pressed("block") and not is_dodging and not is_attacking and stamina > 5.0
+    if wants_block and not is_blocking:
+        parry_timer = 0.22
+    is_blocking = wants_block
+    if not is_blocking:
+        parry_timer = 0.0
+    if shield_mesh: shield_mesh.position.z = -0.65 if is_blocking else -0.45
+=== END
+<<< FIND
+func take_damage(amount: float, attacker_pos: Vector3) -> void:
+    if is_invulnerable or hp <= 0.0: return
+    var dmg := amount
+    if is_blocking and (-visual.global_transform.basis.z.normalized()).dot((attacker_pos - global_position).normalized()) > 0.3 and stamina >= amount * 0.6:
+        _spend_stamina(amount * 0.6)
+        dmg = amount * 0.15
+    hp = max(0.0, hp - dmg)
+=== REPLACE
+func take_damage(amount: float, attacker_pos: Vector3) -> void:
+    if is_invulnerable or hp <= 0.0: return
+    var facing_attacker := (-visual.global_transform.basis.z.normalized()).dot((attacker_pos - global_position).normalized()) > 0.3
+    if is_blocking and facing_attacker and parry_timer > 0.0:
+        parry_timer = 0.0
+        stamina = min(max_stamina, stamina + 25.0)
+        _emit_stats()
+        parried.emit(attacker_pos)
+        for grp in ["boss", "enemy"]:
+            for unit in get_tree().get_nodes_in_group(grp):
+                if unit is Node3D and unit.global_position.distance_to(attacker_pos) < 1.5:
+                    if unit.has_method("stun"):
+                        unit.stun(1.5)
+                    elif unit.has_method("take_damage"):
+                        unit.take_damage(15.0)
+        return
+    var dmg := amount
+    if is_blocking and facing_attacker and stamina >= amount * 0.6:
+        _spend_stamina(amount * 0.6)
+        dmg = amount * 0.15
+    hp = max(0.0, hp - dmg)
 
 @export var move_speed: float = 6.0
 @export var dodge_speed: float = 13.0
