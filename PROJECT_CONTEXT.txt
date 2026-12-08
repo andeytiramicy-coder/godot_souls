@@ -1,5 +1,5 @@
 ПРОЕКТ: C:\Projects\godot_souls | СТЕК: Godot 4 (GDScript со строгой типизацией)
-ОБНОВЛЕНО: 2026-12-06 17:22:27
+ОБНОВЛЕНО: 2026-12-08 17:48:32
 ФАЙЛЫ (28):
 - architecture_builder.gd
 - atmosphere_vfx.gd
