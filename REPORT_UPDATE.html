@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Отчёт об обновлении проектов — AI Code Factory</title>
+<style>
+  body{background:#0d1117;color:#e6edf3;font-family:system-ui,-apple-system,sans-serif;margin:0;padding:24px;line-height:1.55}
+  .wrap{max-width:920px;margin:0 auto}
+  h1{color:#58a6ff;margin:0 0 6px;font-size:26px}
+  .sub{color:#8b949e;margin-bottom:22px;font-size:14px}
+  .card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:18px;margin-bottom:16px}
+  h2{color:#f0f6fc;font-size:18px;margin:0 0 12px;border-bottom:1px solid #21262d;padding-bottom:8px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #21262d}
+  th{color:#8b949e;font-weight:600}
+  .ok{color:#3fb950;font-weight:700}
+  .skip{color:#d29922;font-weight:700}
+  ul{margin:8px 0 0;padding-left:20px}
+  li{margin-bottom:6px}
+  code{background:#090b0e;padding:2px 6px;border-radius:5px;color:#79c0ff;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🚀 Отчёт конвейера AI Code Factory</h1>
+  <div class="sub">Сводка по синхронизации README.md, метаданным GitHub и апгрейдам игры <strong>Godot 3D Souls</strong></div>
+
+  <div class="card">
+    <h2>⚔️ Апгрейды в проекте <code>godot_souls</code></h2>
+    <ul>
+      <li><strong>Идеальное парирование щитом (<code>player.gd</code>):</strong> добавлено окно <code>0.22</code> сек после нажатия блока (<code>ПКМ</code>). При своевременном отражении удара игрок полностью поглощает урон, восстанавливает <code>+25</code> выносливости, генерирует сигнал <code>parried</code> и оглушает атакующего врага или босса.</li>
+      <li><strong>Динамические баннеры событий в HUD (<code>rpg_hud.gd</code>):</strong> добавлен центральный всплывающий баннер <code>event_label</code> с плавным появлением и затуханием при успешном парировании, получении душ (<code>+N ДУШ</code>) и победе над боссом.</li>
+      <li><strong>Очистка репозитория:</strong> удалены временные файлы <code>README_SOULS.md</code> и <code>README_GODOT.md</code>, оставлен актуальный <code>README.md</code>.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>⚙️ Улучшения автопилота (<code>ai_helper</code>)</h2>
+    <ul>
+      <li><strong>Мгновенный автопуш и метаданные GitHub (<code>git_export.py</code>):</strong> после каждой выполненной задачи выполняется <code>git pull --rebase</code>, <code>git push</code> и автоматическое заполнение описания и тегов репозитория через GitHub CLI (<code>gh repo edit</code>).</li>
+      <li><strong>Приём задач напрямую из чата (<code>engine.py</code>):</strong> добавлена обработка блока <code>=== ADD_TASKS: tasks.txt ===</code> и улучшен поиск целевых проектов с учётом регистра и дефисов.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>📚 Статус документации <code>README.md</code> по проектам</h2>
+    <table>
+      <thead><tr><th>Проект</th><th>Статус</th><th>Примечание</th></tr></thead>
+      <tbody>
+        <tr><td><code>ai_helper</code></td><td class="ok">✅ Готово</td><td>Обновлён README.md, запушено в GitHub</td></tr>
+        <tr><td><code>godot_souls</code></td><td class="ok">✅ Готово</td><td>README.md актуален, лишние копии удалены, апгрейды внесены</td></tr>
+        <tr><td><code>Hunterjob</code></td><td class="ok">✅ Готово</td><td>README.md актуален, временные файлы удалены, запушено</td></tr>
+        <tr><td><code>Exchange</code></td><td class="ok">✅ Готово</td><td>Создан README.md с описанием auto_sync.py, запушено</td></tr>
+        <tr><td><code>Swordtest</code></td><td class="ok">✅ Готово</td><td>Создан README.md с описанием физики меча, запушено</td></tr>
+        <tr><td><code>chaosvaletest</code></td><td class="ok">✅ Готово</td><td>Обновлён README.md (HD-2D и боевой полигон), запушено</td></tr>
+        <tr><td><code>chaosvale</code></td><td class="ok">✅ Готово</td><td>Обновлён README.md (симуляция 100k NPC и чанки), запушено</td></tr>
+        <tr><td><code>Verblume</code> / <code>chaosvale-3d</code> / <code>kufar-telegram-tracker</code> / <code>link</code></td><td class="skip">⚠️ Нет локально</td><td>Папки отсутствуют в <code>C:\Projects</code> (необходим <code>git clone</code>)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>
