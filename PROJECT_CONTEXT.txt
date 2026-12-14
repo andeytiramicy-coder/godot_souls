@@ -1,5 +1,5 @@
 ПРОЕКТ: C:\Projects\godot_souls | СТЕК: Godot 4 (GDScript со строгой типизацией)
-ОБНОВЛЕНО: 2026-12-14 11:21:21
+ОБНОВЛЕНО: 2026-12-14 11:28:06
 ФАЙЛЫ (31):
 - architecture_builder.gd
 - atmosphere_vfx.gd
@@ -2721,7 +2721,8 @@ lock_on={
 
 [![Godot Engine](https://shields.io)](https://godotengine.org)
 [![GDScript](https://shields.io)](https://godotengine.org)
-[![Genre](https://shields.io)](#)
+[![Genre](https://shields.io)](https://github.com)
+[![License](https://shields.io)](LICENSE)
 
 [🇷🇺 Русская версия (README.ru.md)](README.ru.md)
 
@@ -2773,7 +2774,7 @@ lock_on={
 
 1. Install **Godot Engine 4.x** (Standard GDScript edition).
 2. Clone the repository:
-   git clone https://github.com<your-username>/godot_souls.git
+   git clone https://github.com
 3. Open **Godot Project Manager**, click **Import**, and select `project.godot`.
 4. Press `F5` to launch `main.tscn`.
 
@@ -2781,7 +2782,7 @@ lock_on={
 
 ## 📄 License
 
-Distributed under the **MIT License**.
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
 
 
 ==================================================
@@ -2791,7 +2792,8 @@ Distributed under the **MIT License**.
 
 [![Godot Engine](https://shields.io)](https://godotengine.org)
 [![GDScript](https://shields.io)](https://godotengine.org)
-[![Genre](https://shields.io)](#)
+[![Genre](https://shields.io)](https://github.com)
+[![License](https://shields.io)](LICENSE)
 
 [🇬🇧 English version (README.md)](README.md)
 
@@ -2843,7 +2845,7 @@ Distributed under the **MIT License**.
 
 1. Установите **Godot Engine 4.x** (стандартная версия с поддержкой GDScript).
 2. Клонируйте репозиторий:
-   git clone https://github.com<your-username>/godot_souls.git
+   git clone https://github.com
 3. Откройте **Godot Project Manager**, нажмите **Import** и выберите файл `project.godot`.
 4. Нажмите `F5`, чтобы запустить главную сцену `main.tscn`.
 
@@ -2851,7 +2853,7 @@ Distributed under the **MIT License**.
 
 ## 📄 Лицензия
 
-Распространяется под лицензией **MIT License**.
+Распространяется под лицензией **MIT License**. Подробнее см. в файле [LICENSE](LICENSE).
 
 
 ==================================================
