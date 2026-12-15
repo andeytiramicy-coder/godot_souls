@@ -1,27 +1,16 @@
-# Godot 3D Souls — Action RPG Framework
+# Godot 3D Souls
 
-![Stack](https://shields.ioGodot-4.3+-478CBF?logo=godotengine&logoColor=white) ![Type](https://shields.ioGenre-Action_RPG-8B5CF6) ![Build](https://shields.iobuild-passing-brightgreen)
+3D Souls-like action RPG framework with procedural dungeon generation, stamina combat, and modular enemy AI.
 
-3D Souls-like action RPG framework in Godot 4 with procedural dungeon layouts, target lock-on, and stamina combat.
+![Stack](https://shields.ioGodot-4.3+-478CBF)
+![Module](https://shields.ioGenre-Action_RPG-8B5CF6)
 
-## Key Features
+> ???? **English** | ???? [??????? ??????](README.ru.md)
 
-- **Procedural Arenas** — dynamic room assembly with runtime NavMesh baking.
-- **Stamina Combat Loop** — dodge invulnerability frames, heavy attacks, and poise.
-- **Boss AI Architecture** — multi-phase attack patterns via modular state nodes.
-
-## System Architecture
-
-| Module | Responsibility |
-| :--- | :--- |
-| `main.tscn` | World bootstrapper and dungeon generator |
-| `combat/` | Target lock-on, stamina pool, and weapon hitboxes |
-| `enemies/` | Multi-phase boss and enemy state machines |
-
-## Quick Start
+## Quick Start (Godot 4 / GDScript)
 
 ```bash
-git clone https://github.comgodot_souls.git
+git clone https://github.comandeytiramicy-coder/godot_souls.git
 cd godot_souls
-Open project.godot in Godot 4.3+ and press F5
+Open project.godot in Godot 4.3+
 ```
