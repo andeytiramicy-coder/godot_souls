@@ -64,3 +64,40 @@
 ## 📄 License
 
 Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
+
+## 📂 Архитектура проекта
+
+```text
+godot_souls/
+├── architecture_builder.gd
+├── atmosphere_vfx.gd
+├── biome_castle.gd
+├── biome_dungeon.gd
+├── biome_forest.gd
+├── biome_maze.gd
+├── bonfire_point.gd
+├── boss.gd
+├── camera_rig.gd
+├── char_animator.gd
+├── citadel_builder.gd
+├── enemy_mob.gd
+├── game_state.gd
+├── graphics_setup.gd
+├── hud.gd
+├── humanoid_rig.gd
+├── lava_shader.gd
+├── main.tscn
+├── mega_world.gd
+├── organic_models.gd
+├── pbr_textures.gd
+├── player.gd
+├── project.godot
+├── README.md
+├── README.ru.md
+├── REPORT_UPDATE.html
+├── rpg_hud.gd
+├── souls_level_design.gd
+├── vfx_manager.gd
+├── world_builder.gd
+└── world_polish.gd
+```
