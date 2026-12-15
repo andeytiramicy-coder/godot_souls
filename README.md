@@ -1,9 +1,9 @@
 # Godot Souls — 3D Action RPG Framework
 
-![Godot Engine](https://shields.io)
-![GDScript](https://shields.io)
-![Architecture](https://shields.io)
-![License](https://shields.io)
+![Godot Engine](https://img.shields.io/badge/godot_souls-active-2EA043)
+![GDScript](https://img.shields.io/badge/godot_souls-active-2EA043)
+![Architecture](https://img.shields.io/badge/godot_souls-active-2EA043)
+![License](https://img.shields.io/badge/godot_souls-active-2EA043)
 
 > **Modular 3D Souls-Like Action RPG foundation built for Godot 4.** Combines deterministic procedural dungeon assembly, dynamic runtime NavMesh baking, stamina-driven melee combat with invulnerability frames, soft/hard target lock-on, and multi-phase boss state machines.
 
